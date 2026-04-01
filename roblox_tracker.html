@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roblox Creator Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161a22;
+    --surface2: #1e2330;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --accent: #6ee7b7;
+    --accent2: #818cf8;
+    --accent3: #fb923c;
+    --accent4: #f472b6;
+    --danger: #f87171;
+    --p1: #60a5fa;
+    --p2: #34d399;
+    --p3: #fbbf24;
+    --p4: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+  .noise {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  }
+  .glow {
+    position: fixed; top: -200px; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 400px;
+    background: radial-gradient(ellipse, rgba(110,231,183,0.06) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  .wrap { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+
+  /* Header */
+  .header { margin-bottom: 2.5rem; }
+  .header-top { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo-text { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo-sub { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 1px; }
+  .streak-badge {
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: 20px; padding: 6px 14px;
+    font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px;
+    color: var(--accent3);
+  }
+
+  /* Stat cards */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 2rem; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px;
+    transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: var(--border2); }
+  .stat-label { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-val { font-size: 26px; font-weight: 800; letter-spacing: -1px; }
+
+  /* Overall progress */
+  .overall {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px; margin-bottom: 2rem;
+  }
+  .overall-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .overall-title { font-size: 14px; font-weight: 700; }
+  .overall-pct { font-size: 13px; font-family: 'DM Mono', monospace; color: var(--accent); }
+  .big-bar { height: 8px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; }
+  .big-bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.6s cubic-bezier(0.34,1.56,0.64,1); }
+
+  /* Phase cards */
+  .section-title {
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    font-family: 'DM Mono', monospace; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 12px;
+  }
+  .phases { display: flex; flex-direction: column; gap: 10px; margin-bottom: 2rem; }
+  .phase-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden; transition: border-color 0.2s;
+  }
+  .phase-card.active { border-color: var(--border2); }
+  .phase-card.current { border-color: rgba(110,231,183,0.3); }
+  .phase-top {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 18px; cursor: pointer; user-select: none;
+  }
+  .phase-dot {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+  }
+  .phase-info { flex: 1; }
+  .phase-name { font-size: 14px; font-weight: 700; }
+  .phase-months { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .phase-right { display: flex; align-items: center; gap: 10px; }
+  .phase-pct { font-size: 12px; font-family: 'DM Mono', monospace; }
+  .phase-bar { width: 80px; height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; }
+  .phase-bar-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+  .chevron { font-size: 11px; color: var(--muted); transition: transform 0.2s; }
+  .phase-card.active .chevron { transform: rotate(180deg); }
+  .phase-body { display: none; padding: 0 18px 16px; border-top: 1px solid var(--border); }
+  .phase-card.active .phase-body { display: block; padding-top: 14px; }
+  .tasks { display: flex; flex-direction: column; gap: 8px; }
+  .task {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 12px; border-radius: 10px; cursor: pointer;
+    border: 1px solid transparent;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .task:hover { background: rgba(255,255,255,0.03); border-color: var(--border); }
+  .task.done { opacity: 0.5; }
+  .task-check {
+    width: 18px; height: 18px; border-radius: 5px;
+    border: 1.5px solid var(--border2); flex-shrink: 0; margin-top: 1px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, border-color 0.15s;
+    font-size: 11px;
+  }
+  .task.done .task-check { background: var(--accent); border-color: var(--accent); color: #000; }
+  .task-text { font-size: 13px; line-height: 1.5; }
+  .task.done .task-text { text-decoration: line-through; color: var(--muted); }
+  .current-tag {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    background: rgba(110,231,183,0.15); color: var(--accent);
+    border: 1px solid rgba(110,231,183,0.3); border-radius: 20px;
+    padding: 2px 8px; margin-left: 8px; vertical-align: middle;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Daily log */
+  .log-section { margin-bottom: 2rem; }
+  .log-input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .log-input {
+    flex: 1; background: var(--surface); border: 1px solid var(--border2);
+    border-radius: 10px; padding: 10px 14px; color: var(--text);
+    font-family: 'Syne', sans-serif; font-size: 13px; outline: none;
+    transition: border-color 0.15s;
+  }
+  .log-input:focus { border-color: var(--accent); }
+  .log-input::placeholder { color: var(--muted); }
+  .log-btn {
+    background: var(--accent); color: #0d0f14; border: none;
+    border-radius: 10px; padding: 10px 18px; font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 700; cursor: pointer; transition: opacity 0.15s;
+    white-space: nowrap;
+  }
+  .log-btn:hover { opacity: 0.88; }
+  .log-list { display: flex; flex-direction: column; gap: 6px; }
+  .log-entry {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 14px;
+  }
+  .log-date { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; flex-shrink: 0; margin-top: 1px; }
+  .log-text { font-size: 13px; flex: 1; }
+  .log-del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; padding: 0 0 0 4px; transition: color 0.15s; }
+  .log-del:hover { color: var(--danger); }
+  .empty-log { font-size: 13px; color: var(--muted); padding: 14px 0; }
+
+  /* Reset btn */
+  .reset-row { text-align: center; margin-top: 2rem; }
+  .reset-btn {
+    background: none; border: 1px solid var(--border2); color: var(--muted);
+    border-radius: 8px; padding: 7px 16px; font-family: 'DM Mono', monospace;
+    font-size: 11px; cursor: pointer; transition: all 0.15s;
+  }
+  .reset-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+  @media (max-width: 500px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .phase-bar { width: 50px; }
+  }
+</style>
+</head>
+<body>
+<div class="noise"></div>
+<div class="glow"></div>
+<div class="wrap">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">
+        <div class="logo-icon">🎮</div>
+        <div>
+          <div class="logo-text">Creator Tracker</div>
+          <div class="logo-sub">Jaweeth's Roblox Journey</div>
+        </div>
+      </div>
+      <div class="streak-badge" id="streakBadge">🔥 0 day streak</div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-label">Tasks Done</div>
+      <div class="stat-val" id="statDone" style="color:var(--accent)">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Tasks</div>
+      <div class="stat-val" id="statTotal" style="color:var(--accent2)">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Log Entries</div>
+      <div class="stat-val" id="statLogs" style="color:var(--accent3)">0</div>
+    </div>
+  </div>
+
+  <!-- Overall Progress -->
+  <div class="overall">
+    <div class="overall-header">
+      <div class="overall-title">Overall Journey Progress</div>
+      <div class="overall-pct" id="overallPct">0%</div>
+    </div>
+    <div class="big-bar"><div class="big-bar-fill" id="overallBar" style="width:0%"></div></div>
+  </div>
+
+  <!-- Phases -->
+  <div class="section-title">Roadmap Phases</div>
+  <div class="phases" id="phases"></div>
+
+  <!-- Daily Log -->
+  <div class="log-section">
+    <div class="section-title">Daily Progress Log</div>
+    <div class="log-input-row">
+      <input class="log-input" id="logInput" placeholder="What did you build or learn today?" />
+      <button class="log-btn" onclick="addLog()">Log it</button>
+    </div>
+    <div class="log-list" id="logList"></div>
+  </div>
+
+  <div class="reset-row">
+    <button class="reset-btn" onclick="confirmReset()">Reset all progress</button>
+  </div>
+</div>
+
+<script>
+const PHASES = [
+  {
+    id: 'p1', name: 'Foundation', months: 'Months 1–3', color: '#60a5fa', current: true,
+    tasks: [
+      'Download and install Roblox Studio',
+      'Complete the Studio interface tour',
+      'Learn Lua: variables, data types, print()',
+      'Learn Lua: if/else conditions',
+      'Learn Lua: loops (for, while)',
+      'Learn Lua: functions',
+      'Build a simple obby (obstacle course)',
+      'Learn to insert and script a Part',
+      'Make a part change color on touch',
+      'Build a basic simulator clone',
+      'Save and publish your first game',
+      'Watch 5 AlvinBlox beginner videos',
+    ]
+  },
+  {
+    id: 'p2', name: 'First Real Game', months: 'Months 3–6', color: '#34d399', current: false,
+    tasks: [
+      'Learn RemoteEvents (client ↔ server)',
+      'Learn RemoteFunctions',
+      'Set up DataStore to save player data',
+      'Design a core game loop',
+      'Add a reward/progression system',
+      'Study 3 top Roblox games for retention ideas',
+      'Build your game map and layout',
+      'Add UI (leaderboard, stats screen)',
+      'Playtest with friends and get feedback',
+      'Polish and publish your first real game publicly',
+    ]
+  },
+  {
+    id: 'p3', name: 'Monetization', months: 'Months 6–9', color: '#fbbf24', current: false,
+    tasks: [
+      'Create your first Gamepass (permanent upgrade)',
+      'Set up a Developer Product (consumable)',
+      'Enable Premium Payouts',
+      'Design a cosmetics system',
+      'Add a VIP server option',
+      'Balance monetization — avoid pay-to-win',
+      'Earn first Robux from players',
+    ]
+  },
+  {
+    id: 'p4', name: 'Growth & Analytics', months: 'Months 9–12', color: '#a78bfa', current: false,
+    tasks: [
+      'Set up Roblox Analytics dashboard',
+      'Track session time and retention %',
+      'Design a better game thumbnail in Canva',
+      'Write a compelling game description',
+      'Plan and ship a major content update',
+      'Build a community Discord or group',
+      'Analyze what works and double down',
+      'Set income goal and track Robux earned',
+    ]
+  }
+];
+
+const KEY_TASKS = 'roblox_tasks_v1';
+const KEY_LOGS = 'roblox_logs_v1';
+const KEY_STREAK = 'roblox_streak_v1';
+const KEY_LASTLOG = 'roblox_lastlog_v1';
+
+function load(key, def) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch { return def; }
+}
+function save(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+}
+
+let tasks = load(KEY_TASKS, {});
+let logs = load(KEY_LOGS, []);
+let streak = load(KEY_STREAK, 0);
+let lastLog = load(KEY_LASTLOG, null);
+let openPhase = null;
+
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function updateStreak() {
+  const today = todayStr();
+  if (!lastLog) return;
+  const diff = (new Date(today) - new Date(lastLog)) / 86400000;
+  if (diff > 1) { streak = 0; save(KEY_STREAK, 0); }
+}
+
+function renderStreak() {
+  document.getElementById('streakBadge').textContent = `🔥 ${streak} day streak`;
+}
+
+function renderStats() {
+  let done = 0, total = 0;
+  PHASES.forEach(p => {
+    p.tasks.forEach((_, i) => {
+      total++;
+      if (tasks[p.id + '_' + i]) done++;
+    });
+  });
+  document.getElementById('statDone').textContent = done;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statLogs').textContent = logs.length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  document.getElementById('overallPct').textContent = pct + '%';
+  document.getElementById('overallBar').style.width = pct + '%';
+}
+
+function renderPhases() {
+  const container = document.getElementById('phases');
+  container.innerHTML = '';
+  PHASES.forEach(ph => {
+    let done = 0;
+    ph.tasks.forEach((_, i) => { if (tasks[ph.id + '_' + i]) done++; });
+    const pct = Math.round((done / ph.tasks.length) * 100);
+    const isOpen = openPhase === ph.id;
+
+    const card = document.createElement('div');
+    card.className = 'phase-card' + (ph.current ? ' current' : '') + (isOpen ? ' active' : '');
+
+    const top = document.createElement('div');
+    top.className = 'phase-top';
+    top.innerHTML = `
+      <div class="phase-dot" style="background:${ph.color}"></div>
+      <div class="phase-info">
+        <div class="phase-name">${ph.name}${ph.current ? '<span class="current-tag">current</span>' : ''}</div>
+        <div class="phase-months">${ph.months}</div>
+      </div>
+      <div class="phase-right">
+        <span class="phase-pct" style="color:${ph.color}">${pct}%</span>
+        <div class="phase-bar"><div class="phase-bar-fill" style="width:${pct}%;background:${ph.color}"></div></div>
+        <span class="chevron">▼</span>
+      </div>
+    `;
+    top.onclick = () => { openPhase = isOpen ? null : ph.id; renderPhases(); };
+
+    const body = document.createElement('div');
+    body.className = 'phase-body';
+    const taskList = document.createElement('div');
+    taskList.className = 'tasks';
+    ph.tasks.forEach((t, i) => {
+      const k = ph.id + '_' + i;
+      const isDone = !!tasks[k];
+      const row = document.createElement('div');
+      row.className = 'task' + (isDone ? ' done' : '');
+      row.innerHTML = `<div class="task-check">${isDone ? '✓' : ''}</div><div class="task-text">${t}</div>`;
+      row.onclick = () => {
+        tasks[k] = !tasks[k];
+        save(KEY_TASKS, tasks);
+        renderPhases();
+        renderStats();
+      };
+      taskList.appendChild(row);
+    });
+    body.appendChild(taskList);
+    card.appendChild(top);
+    card.appendChild(body);
+    container.appendChild(card);
+  });
+}
+
+function renderLogs() {
+  const list = document.getElementById('logList');
+  if (!logs.length) {
+    list.innerHTML = '<div class="empty-log">No entries yet — log what you did today!</div>';
+    return;
+  }
+  list.innerHTML = '';
+  [...logs].reverse().forEach((entry, ri) => {
+    const i = logs.length - 1 - ri;
+    const row = document.createElement('div');
+    row.className = 'log-entry';
+    row.innerHTML = `
+      <span class="log-date">${entry.date}</span>
+      <span class="log-text">${entry.text}</span>
+      <button class="log-del" onclick="deleteLog(${i})" title="Delete">✕</button>
+    `;
+    list.appendChild(row);
+  });
+}
+
+function addLog() {
+  const input = document.getElementById('logInput');
+  const text = input.value.trim();
+  if (!text) return;
+  const today = todayStr();
+  logs.push({ date: today, text });
+  save(KEY_LOGS, logs);
+
+  // Update streak
+  if (lastLog !== today) {
+    const diff = lastLog ? (new Date(today) - new Date(lastLog)) / 86400000 : 0;
+    if (!lastLog || diff === 1) streak++;
+    else if (diff > 1) streak = 1;
+    lastLog = today;
+    save(KEY_STREAK, streak);
+    save(KEY_LASTLOG, lastLog);
+  }
+
+  input.value = '';
+  renderLogs();
+  renderStats();
+  renderStreak();
+}
+
+function deleteLog(i) {
+  logs.splice(i, 1);
+  save(KEY_LOGS, logs);
+  renderLogs();
+  renderStats();
+}
+
+document.getElementById('logInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addLog();
+});
+
+function confirmReset() {
+  if (confirm('Reset ALL progress, tasks, and logs? This cannot be undone.')) {
+    localStorage.removeItem(KEY_TASKS);
+    localStorage.removeItem(KEY_LOGS);
+    localStorage.removeItem(KEY_STREAK);
+    localStorage.removeItem(KEY_LASTLOG);
+    tasks = {}; logs = []; streak = 0; lastLog = null;
+    openPhase = null;
+    render();
+  }
+}
+
+function render() {
+  updateStreak();
+  renderStreak();
+  renderStats();
+  renderPhases();
+  renderLogs();
+}
+
+render();
+</script>
+</body>
+</html>
